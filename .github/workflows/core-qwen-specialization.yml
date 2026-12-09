@@ -4,6 +4,9 @@ on:
     branches: [main]
     paths:
       - ".github/workflows/core-qwen-specialization.yml"
+      - "data/eye_specialization_v1.jsonl"
+      - "train_specialization.py"
+      - "compare_specialized.py"
   workflow_dispatch:
 permissions:
   contents: read
