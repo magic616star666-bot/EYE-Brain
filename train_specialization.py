@@ -7,7 +7,7 @@ from transformers import AutoModelForCausalLM, AutoTokenizer, Trainer, TrainingA
 MODEL=os.environ.get("EYE_BASE_MODEL","HuggingFaceTB/SmolLM2-135M-Instruct")
 SRC=Path("data/eye_specialization_v1.jsonl")
 OUT=Path("eye_specialized_model")
-MAXLEN=512
+MAXLEN=512\nTRAINING_METHOD="assistant_only_v3"
 # Same held-out rule as baseline: every fifth source row is never used for training.
 rows=[json.loads(x) for x in SRC.read_text(encoding="utf-8").splitlines() if x.strip()]
 train_rows=[r for i,r in enumerate(rows,1) if (i>100 or i%5!=0)]
@@ -53,7 +53,7 @@ OUT.mkdir(exist_ok=True)
 model.save_pretrained(OUT,safe_serialization=True)
 tok.save_pretrained(OUT)
 meta={"base_model":MODEL,"train_examples":len(train_rows),"held_out_ids":eval_ids,"epochs":3,
-      "train_loss":result.training_loss,"seed":616}
+      "train_loss":result.training_loss,"seed":616,"training_method":TRAINING_METHOD}
 (OUT/"eye_training_meta.json").write_text(json.dumps(meta,indent=2)+"\n")
 print(json.dumps(meta,indent=2))
 print("EYE SPECIALIZATION TRAINING: PASS")
