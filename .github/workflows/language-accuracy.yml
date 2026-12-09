@@ -1,0 +1,39 @@
+name: EYE Language Accuracy
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/language-accuracy.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  language-benchmark:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download EYE Q4 brain
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api repos/${{ github.repository }}/actions/artifacts/16284225243/zip > q4.zip
+          unzip -q q4.zip
+          test -f eye-core-q4_k_m.gguf
+      - name: Build llama.cpp runtime
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y cmake build-essential
+          git clone --depth 1 https://github.com/ggml-org/llama.cpp.git
+          cmake -S llama.cpp -B llama.cpp/build -DGGML_NATIVE=OFF -DGGML_OPENMP=ON
+          cmake --build llama.cpp/build --config Release -j2
+      - name: Test Hindi English Hinglish
+        env:
+          LLAMA_CLI: ${{ github.workspace }}/llama.cpp/build/bin/llama-cli
+        run: python language_accuracy_benchmark.py
+      - name: Upload language evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: eye-language-accuracy
+          path: eye_language_accuracy.json
