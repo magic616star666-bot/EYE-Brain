@@ -1,0 +1,25 @@
+name: EYE Dataset Quality
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "data/eye_specialization_v1.jsonl"
+      - "evaluate_dataset.py"
+      - ".github/workflows/dataset-quality.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  quality:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Validate curated EYE dataset
+        run: python evaluate_dataset.py data/eye_specialization_v1.jsonl
