@@ -1,0 +1,48 @@
+name: EYE Brain Real Inference
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "real_brain_inference.py"
+      - ".github/workflows/real-brain-inference.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  real-inference:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      EYE_BASE_MODEL: HuggingFaceTB/SmolLM2-135M-Instruct
+      HF_HUB_DISABLE_TELEMETRY: "1"
+      TOKENIZERS_PARALLELISM: "false"
+
+    steps:
+      - name: Checkout EYE Brain
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - name: Install real inference runtime
+        run: |
+          python -m pip install --upgrade pip
+          pip install --extra-index-url https://download.pytorch.org/whl/cpu torch
+          pip install "transformers>=4.46,<5" "safetensors>=0.4" "accelerate>=1.0"
+
+      - name: Run actual pretrained brain
+        run: python real_brain_inference.py
+
+      - name: Upload EYE inference report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: eye-brain-real-inference-report
+          path: eye_brain_real_inference.json
+          if-no-files-found: warn
