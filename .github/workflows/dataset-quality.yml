@@ -6,6 +6,7 @@ on:
     paths:
       - "data/eye_specialization_v1.jsonl"
       - "evaluate_dataset.py"
+      - "DATASET.md"
       - ".github/workflows/dataset-quality.yml"
   workflow_dispatch:
 
