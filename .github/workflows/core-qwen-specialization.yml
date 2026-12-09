@@ -7,6 +7,7 @@ on:
       - "data/eye_specialization_v1.jsonl"
       - "train_specialization.py"
       - "compare_specialized.py"
+      - "fresh_unseen_accuracy.py"
   workflow_dispatch:
 permissions:
   contents: read
@@ -24,7 +25,7 @@ jobs:
         with:
           python-version: "3.11"
       - name: Validate training pipeline
-        run: python -m py_compile train_specialization.py compare_specialized.py
+        run: python -m py_compile train_specialization.py compare_specialized.py fresh_unseen_accuracy.py
       - name: Install CPU training runtime
         run: |
           python -m pip install --upgrade pip
@@ -34,6 +35,8 @@ jobs:
         run: python train_specialization.py
       - name: Score specialized Qwen
         run: python compare_specialized.py
+      - name: Fresh unseen multilingual accuracy gate
+        run: python fresh_unseen_accuracy.py
       - name: Upload Qwen specialization evidence
         uses: actions/upload-artifact@v4
         with:
@@ -41,3 +44,4 @@ jobs:
           path: |
             eye_specialized_model/
             eye_specialization_comparison.json
+            eye_fresh_unseen_accuracy.json
