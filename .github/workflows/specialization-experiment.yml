@@ -21,7 +21,9 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: {python-version: "3.11"}
-      - name: Validate training scripts\n        run: python -m py_compile train_specialization.py compare_specialized.py\n      - name: Install CPU training runtime
+      - name: Validate training scripts
+        run: python -m py_compile train_specialization.py compare_specialized.py
+      - name: Install CPU training runtime
         run: |
           python -m pip install --upgrade pip
           pip install --extra-index-url https://download.pytorch.org/whl/cpu torch
