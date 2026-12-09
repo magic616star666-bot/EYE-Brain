@@ -12,7 +12,8 @@ MAXLEN=512
 rows=[json.loads(x) for x in SRC.read_text(encoding="utf-8").splitlines() if x.strip()]
 train_rows=[r for i,r in enumerate(rows,1) if (i>100 or i%5!=0)]
 eval_ids=[r["id"] for i,r in enumerate(rows,1) if (i<=100 and i%5==0)]
-assert not ({r["id"] for r in train_rows}&set(eval_ids))\nassert len(eval_ids)==20, f"benchmark holdout changed: {len(eval_ids)}"
+assert not ({r["id"] for r in train_rows}&set(eval_ids))
+assert len(eval_ids)==20, f"benchmark holdout changed: {len(eval_ids)}"
 tok=AutoTokenizer.from_pretrained(MODEL)
 if tok.pad_token is None: tok.pad_token=tok.eos_token
 class EyeDS(Dataset):
