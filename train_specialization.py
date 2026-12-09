@@ -8,13 +8,25 @@ MODEL=os.environ.get("EYE_BASE_MODEL","HuggingFaceTB/SmolLM2-135M-Instruct")
 SRC=Path("data/eye_specialization_v1.jsonl")
 OUT=Path("eye_specialized_model")
 MAXLEN=512
-TRAINING_METHOD="assistant_only_v6_native_distribution"
+TRAINING_METHOD="assistant_only_v7_weighted_language_stability"
 # Same held-out rule as baseline: every fifth source row is never used for training.
 rows=[json.loads(x) for x in SRC.read_text(encoding="utf-8").splitlines() if x.strip()]
 train_rows=[r for i,r in enumerate(rows,1) if (i>100 or i%5!=0)]
-# Preserve the native training distribution. Prior forced oversampling improved
-# memorized holdout but produced garbled/contradictory unseen Hindi/Hinglish.
-# Generalization is now measured by the unchanged locked unseen gate.
+# Moderate deterministic language rebalancing. V4's full equalization duplicated
+# minority examples too aggressively; V6 native distribution under-trained Hindi.
+# Cap each language at a modest floor using only existing TRAIN rows.
+rng=random.Random(616)
+buckets={}
+for r in train_rows:
+    buckets.setdefault(r.get("language","unknown"),[]).append(r)
+floor=42
+reb=[]
+for lang,items in sorted(buckets.items()):
+    reb.extend(items)
+    if len(items)<floor:
+        reb.extend(rng.choices(items,k=floor-len(items)))
+rng.shuffle(reb)
+train_rows=reb
 eval_ids=[r["id"] for i,r in enumerate(rows,1) if (i<=100 and i%5==0)]
 assert not ({r["id"] for r in train_rows}&set(eval_ids))
 assert len(eval_ids)==20, f"benchmark holdout changed: {len(eval_ids)}"
@@ -45,8 +57,8 @@ def collate(batch):
     return {k:torch.tensor(v) for k,v in {"input_ids":ids,"labels":labels,"attention_mask":masks}.items()}
 model=AutoModelForCausalLM.from_pretrained(MODEL,dtype=torch.float32,low_cpu_mem_usage=True)
 model.config.use_cache=False
-args=TrainingArguments(output_dir="eye_train_tmp",num_train_epochs=3,per_device_train_batch_size=1,
- gradient_accumulation_steps=8,learning_rate=3e-5,warmup_ratio=0.1,weight_decay=0.01,
+args=TrainingArguments(output_dir="eye_train_tmp",num_train_epochs=2.5,per_device_train_batch_size=1,
+ gradient_accumulation_steps=8,learning_rate=3e-5,warmup_ratio=0.12,weight_decay=0.015,
  logging_steps=2,save_strategy="no",report_to=[],use_cpu=True,seed=616,data_seed=616,
  remove_unused_columns=False)
 print("EYE SPECIALIZATION TRAINING")
@@ -57,7 +69,7 @@ result=trainer.train()
 OUT.mkdir(exist_ok=True)
 model.save_pretrained(OUT,safe_serialization=True)
 tok.save_pretrained(OUT)
-meta={"base_model":MODEL,"train_examples":len(train_rows),"held_out_ids":eval_ids,"epochs":3,
+meta={"base_model":MODEL,"train_examples":len(train_rows),"held_out_ids":eval_ids,"epochs":2.5,
       "train_loss":result.training_loss,"seed":616,"training_method":TRAINING_METHOD}
 (OUT/"eye_training_meta.json").write_text(json.dumps(meta,indent=2)+"\n")
 print(json.dumps(meta,indent=2))
