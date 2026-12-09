@@ -4,7 +4,8 @@ import torch
 from transformers import AutoModelForCausalLM, AutoTokenizer
 MODEL="eye_specialized_model"
 rows=[json.loads(x) for x in Path("data/eye_specialization_v1.jsonl").read_text().splitlines() if x.strip()]
-eval_rows=rows[4::5]
+eval_rows=[r for i,r in enumerate(rows,1) if i<=100 and i%5==0]
+assert len(eval_rows)==20, f"locked holdout changed: {len(eval_rows)}"
 tok=AutoTokenizer.from_pretrained(MODEL)
 model=AutoModelForCausalLM.from_pretrained(MODEL,dtype=torch.float32,low_cpu_mem_usage=True).to("cpu").eval()
 pats={"verification":re.compile(r"verif|confirm|evidence|check|validate|authoritative|proof",re.I),
