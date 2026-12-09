@@ -1,0 +1,37 @@
+name: EYE Core Candidate Benchmark
+on:
+  push:
+    branches: [main]
+    paths:
+      - "candidate_core_benchmark.py"
+      - ".github/workflows/core-candidate-benchmark.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  benchmark:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      EYE_CANDIDATE_MODEL: Qwen/Qwen2.5-0.5B-Instruct
+      HF_HUB_DISABLE_TELEMETRY: "1"
+      TOKENIZERS_PARALLELISM: "false"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Validate benchmark
+        run: python -m py_compile candidate_core_benchmark.py
+      - name: Install CPU inference runtime
+        run: |
+          python -m pip install --upgrade pip
+          pip install --extra-index-url https://download.pytorch.org/whl/cpu torch
+          pip install "transformers>=4.46,<5" "safetensors>=0.4" "accelerate>=1.0"
+      - name: Run EYE Core candidate benchmark
+        run: python candidate_core_benchmark.py
+      - name: Upload candidate evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: eye-core-candidate-benchmark
+          path: eye_candidate_benchmark.json
